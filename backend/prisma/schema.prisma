@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Patient {
+  id          String   @id @default(cuid())
+  patientId   String   @unique
+  name        String
+  age         Int
+  weight      Float
+  bloodType   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  vitalSigns VitalSign[]
+  alerts     Alert[]
+  reports    Report[]
+  
+  @@map("patients")
+}
+
+model VitalSign {
+  id          String   @id @default(cuid())
+  patientId   String
+  heartRate   Int
+  temperature Float
+  ecgData     String?  // Stocké comme string JSON au lieu de Json
+  timestamp   DateTime @default(now())
+  
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  @@map("vital_signs")
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  patientId String
+  type      String   // "heart_rate", "temperature", "ecg_anomaly"
+  severity  String   // "low", "medium", "high"
+  message   String
+  isActive  Boolean  @default(true)
+  timestamp DateTime @default(now())
+  
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  @@map("alerts")
+}
+
+model Device {
+  id           String   @id @default(cuid())
+  deviceId     String   @unique
+  name         String
+  batteryLevel Int
+  signalStrength Int
+  isOnline     Boolean  @default(false)
+  lastSeen     DateTime @default(now())
+  settings     String?  // Stocké comme string JSON
+  
+  @@map("devices")
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  patientId String
+  title     String
+  type      String   // "daily", "weekly", "monthly", "analysis"
+  content   String?  // Stocké comme string JSON
+  fileUrl   String?
+  createdAt DateTime @default(now())
+  
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  @@map("reports")
+}
+
+model SystemSettings {
+  id               String @id @default(cuid())
+  ecgSamplingRate  Int    @default(500)
+  noiseFilter      Boolean @default(true)
+  amplifierGain    Int    @default(1000)
+  tempThreshold    Float  @default(38.5)
+  hrMinThreshold   Int    @default(50)
+  hrMaxThreshold   Int    @default(100)
+  soundAlerts      Boolean @default(true)
+  emailAlerts      Boolean @default(false)
+  dataInterval     Int    @default(5)
+  lowBatteryThreshold Int @default(20)
+  
+  @@map("system_settings")
+}
